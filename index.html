@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>狗卷</title>
+<meta name="description" content="狗卷陪你打卡、餵飯糰、晚安提醒">
+<meta name="theme-color" content="#101a33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="狗卷">
+<style>
+  :root{
+    --navy:#101a33; --navy2:#18264a; --ink:#eef2fb; --muted:#a9b6d4;
+    --accent:#b9a7e8; --accent2:#7fd1c0; --card:rgba(24,38,74,.82);
+    --line:rgba(185,167,232,.28); --radius:18px;
+  }
+  body.day{
+    --navy:#dfe9f7; --navy2:#c9dbf2; --ink:#1b2745; --muted:#4d5f86;
+    --accent:#6d5bb5; --accent2:#1f8a74; --card:rgba(255,255,255,.86);
+    --line:rgba(80,100,160,.25);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:var(--navy); color:var(--ink);
+    min-height:100dvh; transition:background .6s,color .6s;
+  }
+  .app{max-width:480px;margin:0 auto;padding:0 16px calc(76px + env(safe-area-inset-bottom))}
+  section.page{display:none; animation:fade .3s ease}
+  section.page.active{display:block}
+  #page-home.active{display:flex;flex-direction:column;height:calc(100dvh - 76px - env(safe-area-inset-bottom))}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .hero{position:relative;margin:0 -16px;overflow:hidden;flex:1 1 auto;min-height:0;display:flex;justify-content:center;background:var(--navy2)}
+  .hero-frame{position:relative;height:100%;aspect-ratio:832/1216;flex:0 0 auto;overflow:hidden;background:var(--navy2)}
+  .hero-anim{position:absolute;inset:-2.5%;animation:breathe 5.2s ease-in-out infinite;transform-origin:50% 38%}
+  body.night .hero-anim{animation-duration:7s}
+  @keyframes breathe{
+    0%,100%{transform:scale(1.015) translateY(0) rotate(0deg)}
+    50%{transform:scale(1.03) translateY(-0.55%) rotate(0.14deg)}
+  }
+  .hero-anim img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+  .eyelid{position:absolute;width:7.5%;height:1.7%;border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(232,195,158,.96) 55%, rgba(232,195,158,0) 78%);
+    transform:scaleY(0);transform-origin:center;pointer-events:none;
+    animation:blink 4.6s infinite}
+  body.night .eyelid{animation-duration:6.4s}
+  @keyframes blink{
+    0%,92.5%,100%{transform:scaleY(0)}
+    94.5%,96%{transform:scaleY(1)}
+  }
+  .hero-shade{position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg, rgba(10,16,34,.30), transparent 22%, transparent 88%, rgba(10,16,34,.22) 100%)}
+  body.day .hero-shade{background:linear-gradient(180deg, rgba(240,246,255,.22), transparent 22%, transparent 90%, rgba(70,95,150,.16) 100%)}
+  .hero-top{position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top));left:16px;right:16px;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .clock{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.55)}
+  body.day .clock{color:#16233f;text-shadow:0 1px 10px rgba(255,255,255,.7)}
+  .clock .date{font-size:12px;opacity:.92}
+  .clock .time{font-size:32px;font-weight:700;line-height:1.05;letter-spacing:1px}
+  .weather{background:rgba(13,22,45,.50);backdrop-filter:blur(8px);color:#fff;
+    border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:6px 10px;
+    font-size:12px;line-height:1.45;text-align:right;max-width:52%}
+  body.day .weather{background:rgba(255,255,255,.62);color:#16233f;border-color:rgba(80,100,160,.25)}
+  .weather .temp{font-size:18px;font-weight:700}
+  .dialogue{position:relative;margin:8px 0 0;background:color-mix(in srgb, var(--card) 76%, transparent);
+    border:1px solid var(--line);border-radius:14px;padding:9px 14px;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer;
+    display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px}
+  .dialogue .name{font-size:13px;color:var(--accent);letter-spacing:2px;flex:0 0 auto}
+  .dialogue .line{font-size:16px;line-height:1.45;flex:1 1 auto}
+  .dialogue .hint{font-size:12px;color:var(--muted);flex:0 0 auto}
+  .tonight{margin-top:8px;background:color-mix(in srgb, var(--card) 76%, transparent);
+    border:1px solid var(--line);border-radius:14px;padding:8px 14px;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    max-height:84px;overflow-y:auto}
+  .tonight h3{margin:0 0 4px;font-size:14px}
+  .tonight ul{margin:0;padding-left:18px;line-height:1.55;font-size:14px}
+  .tonight .done{color:var(--accent2)}
+
+  h2.page-title{font-size:24px;margin:calc(20px + env(safe-area-inset-top)) 2px 4px}
+  .page-sub{color:var(--muted);font-size:15px;margin:0 2px 16px;line-height:1.6}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;margin-bottom:14px}
+  .card h3{margin:0 0 10px;font-size:17px}
+  .card p{line-height:1.7;font-size:15px;margin:8px 0}
+  .progress{height:10px;border-radius:99px;background:var(--navy2);overflow:hidden;margin:10px 0 4px}
+  .progress i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+  .btn{display:inline-block;border:1px solid var(--line);background:var(--navy2);color:var(--ink);
+    border-radius:12px;padding:11px 18px;font-size:16px;font-family:inherit;cursor:pointer}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--accent);color:#141b31;border-color:transparent;font-weight:700}
+  body.day .btn.primary{color:#fff}
+  .btn.danger{color:#ff9d9d;border-color:rgba(255,120,120,.4)}
+  body.day .btn.danger{color:#c0392b}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  textarea{width:100%;background:var(--navy2);color:var(--ink);
+    border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;
+    font-family:ui-monospace,monospace;resize:vertical}
+  .msg{font-size:15px;line-height:1.6;margin-top:10px;min-height:24px}
+  .msg.ok{color:var(--accent2)} .msg.err{color:#ff9d9d}
+  body.day .msg.err{color:#c0392b}
+
+  .check-item{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;margin-bottom:12px;color:var(--ink);font-family:inherit;cursor:pointer}
+  .check-item .box{flex:0 0 30px;width:30px;height:30px;border-radius:50%;
+    border:2px solid var(--accent);display:grid;place-items:center;font-size:17px;color:transparent;
+    transition:background .25s,color .25s}
+  .check-item.done .box{background:var(--accent2);border-color:var(--accent2);color:#0e1a2e}
+  .check-item .label{font-size:17px;font-weight:600}
+  .check-item .desc{font-size:14px;color:var(--muted);margin-top:2px;line-height:1.5}
+  .check-item.done .label{color:var(--muted);text-decoration:line-through}
+  .feedback{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 18px;font-size:16px;line-height:1.6;min-height:56px}
+
+  .affinity{text-align:center;padding:20px 18px}
+  .affinity .lv{font-size:15px;color:var(--accent);letter-spacing:2px}
+  .affinity .pts{font-size:38px;font-weight:700;line-height:1.2}
+  .affinity .next{font-size:14px;color:var(--muted)}
+  .flavors{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .flavor{position:relative;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px 10px 14px;color:var(--ink);
+    font-family:inherit;cursor:pointer;text-align:center}
+  .flavor:active{transform:scale(.97)}
+  .flavor:disabled{opacity:.45;cursor:default}
+  .ring{position:relative;width:64px;height:64px;margin:0 auto 8px}
+  .ring::before,.ring::after{content:"";position:absolute;border-radius:50%;
+    border:1.5px solid var(--accent);border-top-color:transparent;border-bottom-color:transparent}
+  .ring::before{inset:0;animation:spin 14s linear infinite}
+  .ring::after{inset:6px;border-color:var(--accent2);border-left-color:transparent;border-right-color:transparent;
+    animation:spinr 10s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes spinr{to{transform:rotate(-360deg)}}
+  .ring svg{position:absolute;inset:0;margin:auto;width:30px;height:30px;
+    stroke:var(--ink);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .flavor .fname{font-size:17px;font-weight:600}
+  .flavor .fpts{font-size:13px;color:var(--muted);margin-top:2px}
+  .unlocked li{line-height:1.8;font-size:15px}
+  .unlocked ul{margin:0;padding-left:20px}
+
+  nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:color-mix(in srgb, var(--navy) 88%, transparent);
+    backdrop-filter:blur(14px);border-top:1px solid var(--line);
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  nav.tabbar .inner{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+  nav.tabbar button{background:none;border:none;color:var(--muted);font-family:inherit;
+    font-size:13px;padding:4px 0 2px;cursor:pointer;display:flex;flex-direction:column;
+    align-items:center;gap:3px}
+  nav.tabbar button svg{width:26px;height:26px;stroke:currentColor;fill:none;
+    stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  nav.tabbar button.active{color:var(--accent)}
+
+
+  /* 天氣特效層 */
+  .fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+  .fx .drop{position:absolute;top:-6%;width:1.5px;height:52px;border-radius:2px;
+    background:linear-gradient(180deg,transparent,rgba(190,220,255,.75));
+    animation:rainfall linear infinite}
+  @keyframes rainfall{to{transform:translateY(115vh)}}
+  .fx .star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;
+    box-shadow:0 0 6px 1px rgba(255,255,255,.8);animation:twinkle ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.15}50%{opacity:1}}
+  .fx.sun{background:radial-gradient(circle at 88% 6%, rgba(255,226,150,.55), rgba(255,226,150,.12) 34%, transparent 55%)}
+  .fx.fog{background:linear-gradient(180deg, rgba(200,212,232,.34), rgba(200,212,232,.10) 45%, transparent 75%)}
+  /* 房間小物熱區 */
+  .hotspot{position:absolute;z-index:4;background:transparent;border:none;padding:0;cursor:pointer;border-radius:14px}
+  .hotspot::after{content:"";position:absolute;inset:0;border-radius:14px;
+    border:1.5px solid rgba(255,255,255,0);transition:border-color .2s, background .2s}
+  .hotspot:active::after{border-color:rgba(255,255,255,.65);background:rgba(255,255,255,.14)}
+  .hotspot.pop{animation:pop .45s ease}
+  @keyframes pop{30%{transform:scale(1.06)}60%{transform:scale(.98)}}
+  .spark{position:absolute;z-index:5;width:8px;height:8px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,#ffe9a8,transparent 70%);animation:sparkfly .7s ease-out forwards}
+  @keyframes sparkfly{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+  /* 收集裝飾 */
+  .decor{position:absolute;z-index:3;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+  .decor svg{display:block;width:100%;height:auto}
+  .decor-lamp{width:46%;height:34%;right:-6%;top:16%;border-radius:50%;
+    background:radial-gradient(circle, rgba(255,205,120,.42), rgba(255,205,120,.10) 55%, transparent 72%)}
+  .decor-stars{left:2%;right:2%;top:1.5%}
+  /* 隨機小動作 */
+  .hero-anim.act-collar{animation:actCollar 1.6s ease-in-out}
+  @keyframes actCollar{0%,100%{transform:scale(1.02) rotate(0)}35%{transform:scale(1.03) rotate(-.6deg)}65%{transform:scale(1.025) rotate(.4deg)}}
+  .hero-anim.act-wave{animation:actWave 1.8s ease-in-out;transform-origin:50% 70%}
+  @keyframes actWave{0%,100%{transform:scale(1.02) rotate(0)}25%{transform:scale(1.025) rotate(-1.1deg)}55%{transform:scale(1.025) rotate(1.1deg)}80%{transform:scale(1.02) rotate(-.5deg)}}
+  .hero-anim.act-yawn{animation:actYawn 2.6s ease-in-out}
+  @keyframes actYawn{0%,100%{transform:scale(1.02)}45%{transform:scale(1.04) rotate(.5deg)}}
+  .hero-anim.act-nuzzle{animation:actNuzzle 2.2s ease-in-out;transform-origin:42% 60%}
+  @keyframes actNuzzle{0%,100%{transform:scale(1.02) rotate(0)}40%{transform:scale(1.03) rotate(1.4deg) translateX(.8%)}70%{transform:scale(1.025) rotate(.6deg)}}
+  /* 首頁今日小卡 */
+  .today-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .today-card{background:color-mix(in srgb, var(--card) 76%, transparent);
+    border:1px solid var(--line);border-radius:14px;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    padding:8px 12px;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer;
+    display:flex;align-items:center;gap:8px;min-height:42px}
+  .today-card:active{transform:scale(.98)}
+  .today-card .tc-title{font-size:13px;color:var(--muted);letter-spacing:1px;flex:0 0 auto}
+  .today-card .tc-main{font-size:17px;font-weight:700;flex:0 0 auto}
+  .today-card .tc-sub{font-size:13px;color:var(--muted);flex:1 1 auto;text-align:right;white-space:nowrap}
+  .today-card .progress{margin:0;flex:1 1 auto;height:6px}
+  .hearts{color:#e88bb0;letter-spacing:1px;font-size:14px}
+  .decor-list li{line-height:1.9;font-size:15px}
+  .decor-list li.locked{color:var(--muted)}
+  .decor-list ul{margin:0;padding-left:20px}
+
+  @media (max-height:640px){
+    #page-home.active{height:auto}
+    .hero{flex:none;height:62dvh}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .hero-anim,.eyelid,.ring::before,.ring::after,.fx .drop,.fx .star,.hotspot.pop{animation:none}
+    section.page{animation:none}
+    .progress i{transition:none}
+  }
+
+  /* 大場景 */
+  .stage-wrap{position:relative;margin:0 -16px;flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:var(--navy2)}
+  .stage-wrap::-webkit-scrollbar{display:none}
+  .stage{position:relative;height:100%;width:max(200%,760px)}
+  .stage-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 62%}
+  body.night .stage-bg{filter:brightness(.55) saturate(.85)}
+  .stage .fx{z-index:2}
+  /* 人物落地:腳底貼齊地板線,不上下漂浮,影子在腳下 */
+  .char{position:absolute;bottom:2.2%;height:82%;z-index:5;transform:translateX(-50%);transition:left 1.6s linear;cursor:pointer}
+  .stage[data-scene="ground"] .char{bottom:2.6%}
+  .stage[data-scene="store"] .char{bottom:2%}
+  .char::after{content:"";position:absolute;left:50%;bottom:-1.4%;width:78%;height:3.4%;
+    transform:translateX(-50%);border-radius:50%;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(20,16,10,.42) 0%,rgba(20,16,10,.22) 55%,transparent 72%)}
+  .char img{position:relative;z-index:1;height:100%;display:block}
+  .char.flip img{scale:-1 1}
+  .char.pose-lie{height:44%;bottom:13.5%}
+  .char.pose-lie::after{width:98%;height:5%;bottom:-2.5%;opacity:.75}
+  .char.pose-sit{height:67%;bottom:4.5%}
+  .char.pose-sit::after{width:86%;bottom:-1%}
+  .char.pose-eat{height:57%;bottom:2.2%}
+  .char.pose-eat::after{width:92%;height:4.4%}
+  .scene-tabs{display:flex;gap:6px;margin-top:8px}
+  .scene-tabs button{flex:1;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 76%,transparent);color:var(--muted);border-radius:99px;padding:6px 0;font-size:14px;font-family:inherit;cursor:pointer;backdrop-filter:blur(10px)}
+  .scene-tabs button.active{color:var(--ink);border-color:var(--accent);font-weight:700}
+  .stage-hint{position:absolute;z-index:6;bottom:8px;left:50%;transform:translateX(-50%);background:rgba(13,22,45,.5);color:#fff;font-size:12px;padding:3px 10px;border-radius:99px;pointer-events:none;white-space:nowrap}
+  /* 小卡修正:不溢出不裁切 */
+  .today-cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .today-card{min-width:0;padding:8px 10px;gap:6px;overflow:hidden}
+  .today-card .tc-sub{min-width:0;white-space:normal;text-align:right;line-height:1.25}
+  .today-card .hearts{font-size:12px;letter-spacing:0;white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){.char{transition:none}.char img{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section class="page active" id="page-home">
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage" id="stage">
+        <img class="stage-bg" id="sceneBg" src="scene-dorm.webp" alt="場景">
+        <div class="fx" id="fxLayer"></div>
+        <div id="decorLayer"></div>
+        <div id="hotspotLayer"></div>
+        <div class="char" id="char"><img id="charImg" src="char-stand.webp" alt="狗卷"></div>
+        <div class="hero-shade"></div>
+      </div>
+      <div class="hero-top">
+          <div class="clock">
+            <div class="date" id="dateText">—</div>
+            <div class="time" id="timeText">--:--</div>
+          </div>
+          <div class="weather" id="weatherBox">楠梓天氣 --°</div>
+      </div>
+      <div class="stage-hint">左右滑看房間，點地板他會走過去</div>
+    </div>
+    <div class="scene-tabs" id="sceneTabs">
+      <button data-scene="dorm">宿舍</button>
+      <button data-scene="ground">操場</button>
+      <button data-scene="store">便利商店</button>
+    </div>
+    <div class="dialogue" id="dialogueBox" role="button" aria-label="點狗卷換一句話">
+      <div class="name">狗卷</div>
+      <div class="line" id="dialogueLine">昆布。</div>
+      <div class="hint">點我換一句</div>
+    </div>
+    <div class="today-cards">
+      <button class="today-card" id="cardCheckin" aria-label="去打卡頁">
+        <div class="tc-title">今日打卡</div>
+        <div class="tc-main" id="tcCheckinMain">0 / 4</div>
+        <div class="progress"><i id="tcCheckinBar"></i></div>
+      </button>
+      <button class="today-card" id="cardAffinity" aria-label="去飯糰頁">
+        <div class="tc-title">好感度</div>
+        <div class="tc-main" id="tcAffMain">Lv.1</div>
+        <div class="tc-sub"><span class="hearts" id="tcHearts"></span> <span id="tcAffPts">0 點</span></div>
+      </button>
+    </div>
+    <div class="tonight" id="tonightBox" hidden>
+      <h3>今晚待辦</h3>
+      <ul id="tonightList"></ul>
+    </div>
+  </section>
+
+  <section class="page" id="page-checkin">
+    <h2 class="page-title">今日打卡</h2>
+    <p class="page-sub" id="checkinDate">—</p>
+    <div class="card">
+      <h3 id="checkinProgressText">完成 0 / 4</h3>
+      <div class="progress"><i id="checkinBar"></i></div>
+    </div>
+    <div id="checkinList"></div>
+    <div class="feedback" id="checkinFeedback">鮭魚。今天也慢慢來就好。</div>
+  </section>
+
+  <section class="page" id="page-onigiri">
+    <h2 class="page-title">餵飯糰</h2>
+    <p class="page-sub" id="feedLeftText">今天還可以餵 5 次</p>
+    <div class="card affinity">
+      <div class="lv" id="affLv">好感度 Lv.1</div>
+      <div class="pts"><span id="affPts">0</span> 點</div>
+      <div class="next" id="affNext">再 20 點升 Lv.2</div>
+      <div class="progress"><i id="affBar"></i></div>
+    </div>
+    <div class="flavors" id="flavorGrid"></div>
+    <div class="feedback" id="feedFeedback" style="margin-top:14px">昆布。選一個口味餵我。</div>
+    <div class="card decor-list" style="margin-top:14px">
+      <h3>房間小物</h3>
+      <p>好感度升級會把小物放進房間，回到首頁看。</p>
+      <ul id="decorList"></ul>
+    </div>
+    <div class="card unlocked" style="margin-top:14px">
+      <h3>解鎖的台詞</h3>
+      <ul id="unlockedList"></ul>
+    </div>
+  </section>
+
+  <section class="page" id="page-settings">
+    <h2 class="page-title">設定</h2>
+    <p class="page-sub">存檔都在這支手機的瀏覽器裡，換手機前記得匯出。</p>
+
+    <div class="card">
+      <h3>匯出存檔</h3>
+      <p>產生存檔碼，複製起來存好；也可以下載成檔案。</p>
+      <div class="btn-row">
+        <button class="btn primary" id="exportBtn">產生存檔碼</button>
+        <button class="btn" id="downloadBtn">下載存檔檔</button>
+      </div>
+      <p><textarea id="exportText" rows="4" readonly placeholder="存檔碼會出現在這裡"></textarea></p>
+      <div class="btn-row"><button class="btn" id="copyBtn">複製存檔碼</button></div>
+      <div class="msg" id="exportMsg"></div>
+    </div>
+
+    <div class="card">
+      <h3>匯入存檔</h3>
+      <p>把存檔碼貼進來，或選之前下載的存檔檔。匯入會覆蓋現在的紀錄。</p>
+      <textarea id="importText" rows="4" placeholder="貼上存檔碼"></textarea>
+      <div class="btn-row">
+        <button class="btn primary" id="importBtn">用存檔碼匯入</button>
+        <label class="btn" for="importFile">選存檔檔</label>
+        <input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" hidden>
+      </div>
+      <div class="msg" id="importMsg"></div>
+    </div>
+
+    <div class="card">
+      <h3>安裝到主畫面</h3>
+      <p>Android：用 Chrome 打開這個網頁 → 右上 ⋯ →「加到主畫面」或「安裝應用程式」，桌面就會有狗卷圖示，點開是全螢幕。</p>
+      <p>iPhone：用 Safari 打開 → 分享按鈕 →「加入主畫面」。</p>
+      <p>裝好之後沒網路也能打開，打卡和餵飯糰照常，天氣需要網路才會更新。</p>
+    </div>
+
+    <div class="card">
+      <h3>換手機搬存檔</h3>
+      <p>舊手機：到這一頁產生存檔碼，複製後傳到新手機（訊息、備忘錄都可以）。</p>
+      <p>新手機：打開同一個網址、加到主畫面，再到這一頁貼上存檔碼匯入，好感度和打卡就回來了。</p>
+      <p>主動提醒不會從這個 app 跳出來，提醒還是由 Muse 聊天室傳送；這裡負責陪你和記錄。</p>
+    </div>
+
+    <div class="card">
+      <h3>重置資料</h3>
+      <p>清掉全部打卡和好感度，回到最初的狀態。先匯出存檔再重置比較保險。</p>
+      <div class="btn-row"><button class="btn danger" id="resetBtn">重置全部資料</button></div>
+      <div class="msg" id="resetMsg"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabbar">
+  <div class="inner">
+    <button data-page="home" class="active" aria-label="首頁">
+      <svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></svg>
+      首頁
+    </button>
+    <button data-page="checkin" aria-label="打卡">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg>
+      打卡
+    </button>
+    <button data-page="onigiri" aria-label="飯糰">
+      <svg viewBox="0 0 24 24"><path d="M12 4.5c1.2 0 2 .8 2.6 1.8l4 6.7c.9 1.6-.2 3.5-2 3.5H7.4c-1.8 0-2.9-1.9-2-3.5l4-6.7C10 5.3 10.8 4.5 12 4.5Z"/><rect x="9.8" y="13" width="4.4" height="3.5" rx="0.6"/></svg>
+      飯糰
+    </button>
+    <button data-page="settings" aria-label="設定">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9 18 18M18 6l-2.1 2.1M8.1 15.9 6 18"/></svg>
+      設定
+    </button>
+  </div>
+</nav>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const SAVE_KEY = 'goujuan-save-v1';
+
+/* ---------- 存檔 ---------- */
+function defaultSave(){ return { checkins:{}, affinity:0, feeds:{} }; }
+function loadSave(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return defaultSave();
+    const data = JSON.parse(raw);
+    return validateSave(data) || defaultSave();
+  }catch(e){ return defaultSave(); }
+}
+function validateSave(data){
+  if(!data || typeof data !== 'object') return null;
+  if(typeof data.affinity !== 'number' || data.affinity < 0) return null;
+  if(!data.checkins || typeof data.checkins !== 'object') return null;
+  if(!data.feeds || typeof data.feeds !== 'object') return null;
+  return { checkins:data.checkins, affinity:Math.floor(data.affinity), feeds:data.feeds };
+}
+let save = loadSave();
+function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+function todayKey(d){
+  d = d || new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+/* ---------- 時段與外觀 ---------- */
+function isNight(d){ const h = (d||new Date()).getHours(); return h >= 23 || h < 8; }
+const LIDS = {
+  day:   [ {left:'48%', top:'31.7%'}, {left:'61.8%', top:'32.7%'} ],
+  night: [ {left:'32.3%', top:'47.9%'}, {left:'43.8%', top:'46.2%'} ]
+};
+function applyMode(){
+  const night = isNight();
+  document.body.classList.toggle('night', night);
+  document.body.classList.toggle('day', !night);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', night ? '#101a33' : '#dfe9f7');
+  if(charPose==='stand'||charPose==='side') setPose(night?'pajama':'stand');
+  renderTonight(); renderHotspots(); renderFx(); renderDecors();
+}
+function tickClock(){
+  const now = new Date();
+  const week = ['日','一','二','三','四','五','六'][now.getDay()];
+  $('dateText').textContent = (now.getMonth()+1) + '月' + now.getDate() + '日 週' + week;
+  $('timeText').textContent = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+}
+
+/* ---------- 天氣（Open-Meteo，高雄市楠梓區） ---------- */
+let weatherState = null; // {temp, code, rain}
+const WMO = {0:'晴朗',1:'大致晴朗',2:'局部多雲',3:'陰天',45:'有霧',48:'有霧',
+  51:'毛毛雨',53:'毛毛雨',55:'毛毛雨',61:'小雨',63:'下雨',65:'大雨',
+  80:'陣雨',81:'陣雨',82:'強陣雨',95:'雷雨',96:'雷雨',99:'雷雨'};
+async function loadWeather(){
+  const box = $('weatherBox');
+  try{
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=22.73&longitude=120.30'
+      + '&current=temperature_2m,weather_code'
+      + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+      + '&timezone=Asia%2FTaipei&forecast_days=1';
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('weather http ' + res.status);
+    const data = await res.json();
+    const temp = Math.round(data.current.temperature_2m);
+    const code = data.current.weather_code;
+    const hi = Math.round(data.daily.temperature_2m_max[0]);
+    const lo = Math.round(data.daily.temperature_2m_min[0]);
+    const rain = data.daily.precipitation_probability_max[0];
+    weatherState = { temp, code, rain };
+    box.innerHTML = '<span class="temp">' + temp + '°</span> ' + (WMO[code] || '楠梓')
+      + '<br>楠梓 ' + lo + '–' + hi + '°・降雨 ' + rain + '%';
+  }catch(e){
+    weatherState = null;
+    box.innerHTML = '楠梓天氣 --°';
+  }
+  renderFx();
+}
+
+/* ---------- 台詞 ---------- */
+const LINES = {
+  morning: ['昆布。早安，今天也慢慢來。','鮭魚。睡飽了嗎？','高菜。早餐吃了嗎？','昆布。窗外光線不錯。'],
+  afternoon: ['鮭魚。下午了，喝口水。','昆布。還在忙嗎？','明太子。肩膀放鬆一點。','鮭魚。做得很好。'],
+  evening: ['昆布。晚餐吃了嗎？','鮭魚。今天辛苦了。','高菜。保養品記得吃。','昆布。晚上想吃什麼？'],
+  night: [
+    '明太子。Pokémon Sleep 睡覺隊伍換好了嗎？',
+    '明太子。睡前護唇精華擦了嗎？不要溢到人中。',
+    '鮭魚。早點睡，我陪你。',
+    '昆布。晚安，今天也做得很好。',
+    '木魚花。不要再滑手機了，睡覺。'
+  ],
+  rain: ['明太子。外面在下雨，出門記得帶傘。','高菜。雨聲聽起來很舒服。'],
+  hot: ['明太子。今天很熱，多喝水。','高菜。太陽好大，防曬記得擦。'],
+  cold: ['明太子。有點冷，外套穿好。','昆布。手冷的話，飯糰給你握。']
+};
+let lastLine = '';
+function pickLine(){
+  const now = new Date(); const h = now.getHours();
+  let pool;
+  if(isNight(now)) pool = LINES.night.slice();
+  else if(h < 12) pool = LINES.morning.slice();
+  else if(h < 18) pool = LINES.afternoon.slice();
+  else pool = LINES.evening.slice();
+  if(weatherState){
+    if([51,53,55,61,63,65,80,81,82,95,96,99].includes(weatherState.code)) pool = pool.concat(LINES.rain);
+    if(weatherState.temp >= 31) pool = pool.concat(LINES.hot);
+    if(weatherState.temp <= 16) pool = pool.concat(LINES.cold);
+  }
+  const unlocked = unlockedLines();
+  if(unlocked.length && Math.random() < 0.3) pool = pool.concat(unlocked);
+  let line = pool[Math.floor(Math.random()*pool.length)];
+  if(line === lastLine && pool.length > 1) line = pool[(pool.indexOf(line)+1) % pool.length];
+  lastLine = line;
+  return line;
+}
+function say(line){ $('dialogueLine').textContent = line; lastLine = line; }
+$('dialogueBox').addEventListener('click', () => say(pickLine()));
+
+/* ---------- 打卡 ---------- */
+const CHECK_ITEMS = [
+  { id:'supplements', label:'晚餐保養品', desc:'益生菌 3 顆＋Vitamin D3 1 顆',
+    on:'鮭魚。保養品吃好了，很乖。', off:'木魚花。取消了，記得補吃。' },
+  { id:'dinner', label:'晚餐有煮', desc:'自己煮的最好吃',
+    on:'鮭魚。自己煮的最好吃。', off:'昆布。今天不煮也沒關係。' },
+  { id:'skincare', label:'護膚完成', desc:'化妝水、乳液，T字薄一點',
+    on:'鮭魚。皮膚會謝謝你。', off:'明太子。護膚不要偷懶太久。' },
+  { id:'hairmask', label:'髮膜日', desc:'週二限定，乾髮上髮膜再洗頭', tuesdayOnly:true,
+    on:'鮭魚。頭髮會變順。', off:'昆布。髮膜改天也可以。' },
+  { id:'lip', label:'睡前護唇精華', desc:'Torriden 01 厚擦，不要溢到人中',
+    on:'鮭魚。嘴唇晚安。', off:'明太子。睡前記得擦喔。' }
+];
+function todayItems(){
+  const isTue = new Date().getDay() === 2;
+  return CHECK_ITEMS.filter(it => !it.tuesdayOnly || isTue);
+}
+function todayChecks(){ return save.checkins[todayKey()] || {}; }
+function renderCheckin(){
+  const now = new Date();
+  const week = ['日','一','二','三','四','五','六'][now.getDay()];
+  $('checkinDate').textContent = (now.getMonth()+1) + '月' + now.getDate() + '日 週' + week + '，勾完就好，不用完美。';
+  const items = todayItems();
+  const checks = todayChecks();
+  const doneCount = items.filter(it => checks[it.id]).length;
+  $('checkinProgressText').textContent = '完成 ' + doneCount + ' / ' + items.length;
+  $('checkinBar').style.width = (items.length ? doneCount/items.length*100 : 0) + '%';
+  const list = $('checkinList');
+  list.innerHTML = '';
+  items.forEach(it => {
+    const btn = document.createElement('button');
+    btn.className = 'check-item' + (checks[it.id] ? ' done' : '');
+    btn.innerHTML = '<span class="box">✓</span><span><span class="label"></span>'
+      + '<div class="desc"></div></span>';
+    btn.querySelector('.label').textContent = it.label;
+    btn.querySelector('.desc').textContent = it.desc;
+    btn.addEventListener('click', () => toggleCheck(it));
+    list.appendChild(btn);
+  });
+  renderTonight();
+  renderTodayCards();
+}
+function toggleCheck(item){
+  const key = todayKey();
+  if(!save.checkins[key]) save.checkins[key] = {};
+  const nowDone = !save.checkins[key][item.id];
+  save.checkins[key][item.id] = nowDone;
+  persist();
+  renderCheckin();
+  const items = todayItems(); const checks = todayChecks();
+  const allDone = items.every(it => checks[it.id]);
+  $('checkinFeedback').textContent = allDone && nowDone
+    ? '鮭魚。全部完成了，今天滿分。'
+    : (nowDone ? item.on : item.off);
+}
+function renderTonight(){
+  const box = $('tonightBox');
+  if(!isNight()){ box.hidden = true; return; }
+  box.hidden = false;
+  const checks = todayChecks();
+  const items = todayItems();
+  const list = $('tonightList');
+  list.innerHTML = '';
+  const pending = items.filter(it => !checks[it.id]);
+  if(!pending.length){
+    const li = document.createElement('li');
+    li.className = 'done'; li.textContent = '全部完成了，安心睡。鮭魚。';
+    list.appendChild(li);
+  }else{
+    pending.forEach(it => {
+      const li = document.createElement('li');
+      li.textContent = it.label + '還沒打卡';
+      list.appendChild(li);
+    });
+    const li = document.createElement('li');
+    li.textContent = 'Pokémon Sleep 睡覺隊伍記得換';
+    list.appendChild(li);
+  }
+}
+
+/* ---------- 飯糰與好感度 ---------- */
+const FLAVORS = [
+  { id:'salmon', name:'鮭魚', pts:5, line:'鮭魚。……最喜歡這個。' },
+  { id:'mentaiko', name:'明太子', pts:4, line:'明太子。辣辣的，好吃。' },
+  { id:'plum', name:'梅子', pts:4, line:'高菜。酸酸的，醒了。' },
+  { id:'konbu', name:'昆布', pts:3, line:'昆布。熟悉的味道。' },
+  { id:'takana', name:'高菜', pts:3, line:'高菜。脆脆的，不錯。' },
+  { id:'okaka', name:'木魚花', pts:2, line:'木魚花。……還可以。' }
+];
+const LEVELS = [
+  { lv:1, need:0,   line:null },
+  { lv:2, need:20,  line:'鮭魚。你做的飯糰最好吃。' },
+  { lv:3, need:50,  line:'昆布。想跟你一起吃午餐。' },
+  { lv:4, need:100, line:'明太子。累的時候就來找我。' },
+  { lv:5, need:180, line:'鮭魚。……最喜歡你了。' },
+  { lv:6, need:300, line:'昆布。明天也一起吃飯糰，好嗎？' }
+];
+const MAX_FEEDS = 5;
+function levelOf(pts){
+  let cur = LEVELS[0];
+  for(const l of LEVELS) if(pts >= l.need) cur = l;
+  return cur;
+}
+function unlockedLines(){
+  return LEVELS.filter(l => l.line && save.affinity >= l.need).map(l => l.line);
+}
+function feedsToday(){ return save.feeds[todayKey()] || 0; }
+const ONIGIRI_SVG = '<svg viewBox="0 0 24 24"><path d="M12 4.5c1.2 0 2 .8 2.6 1.8l4 6.7c.9 1.6-.2 3.5-2 3.5H7.4c-1.8 0-2.9-1.9-2-3.5l4-6.7C10 5.3 10.8 4.5 12 4.5Z"/><rect x="9.8" y="13" width="4.4" height="3.5" rx="0.6"/></svg>';
+function renderOnigiri(){
+  const pts = save.affinity;
+  const cur = levelOf(pts);
+  const next = LEVELS.find(l => l.need > pts);
+  $('affLv').textContent = '好感度 Lv.' + cur.lv;
+  $('affPts').textContent = pts;
+  if(next){
+    $('affNext').textContent = '再 ' + (next.need - pts) + ' 點升 Lv.' + next.lv + '，解鎖新台詞';
+    $('affBar').style.width = Math.min(100, (pts - cur.need) / (next.need - cur.need) * 100) + '%';
+  }else{
+    $('affNext').textContent = '已經最高等級了。鮭魚。';
+    $('affBar').style.width = '100%';
+  }
+  const left = Math.max(0, MAX_FEEDS - feedsToday());
+  $('feedLeftText').textContent = left > 0
+    ? '今天還可以餵 ' + left + ' 次'
+    : '今天餵飽了，明天再來。木魚花。';
+  const grid = $('flavorGrid');
+  grid.innerHTML = '';
+  FLAVORS.forEach(f => {
+    const btn = document.createElement('button');
+    btn.className = 'flavor';
+    btn.disabled = left <= 0;
+    btn.innerHTML = '<div class="ring">' + ONIGIRI_SVG + '</div>'
+      + '<div class="fname"></div><div class="fpts">+' + f.pts + ' 點</div>';
+    btn.querySelector('.fname').textContent = f.name;
+    btn.addEventListener('click', () => feed(f));
+    grid.appendChild(btn);
+  });
+  const ul = $('unlockedList');
+  ul.innerHTML = '';
+  const lines = unlockedLines();
+  if(!lines.length){
+    const li = document.createElement('li');
+    li.textContent = '還沒有，餵到 Lv.2 就有第一句。';
+    ul.appendChild(li);
+  }else{
+    lines.forEach(line => {
+      const li = document.createElement('li');
+      li.textContent = line;
+      ul.appendChild(li);
+    });
+  }
+  renderTodayCards();
+  renderDecors();
+}
+function feed(flavor){
+  if(feedsToday() >= MAX_FEEDS) return;
+  const before = levelOf(save.affinity).lv;
+  save.affinity += flavor.pts;
+  save.feeds[todayKey()] = feedsToday() + 1;
+  persist();
+  renderOnigiri();
+  const after = levelOf(save.affinity);
+  if(after.lv > before){
+    const newDecor = DECORS.find(d => d.lv === after.lv);
+    $('feedFeedback').textContent = '高菜。好感度升到 Lv.' + after.lv + ' 了。'
+      + (newDecor ? '房間多了「' + newDecor.name + '」，回首頁看。' : '') + (after.line || '');
+    say(newDecor ? '高菜。房間多了' + newDecor.name + '，喜歡嗎？' : (after.line || flavor.line));
+  }else{
+    $('feedFeedback').textContent = flavor.line + '（+' + flavor.pts + ' 點）';
+  }
+}
+
+/* ---------- 存檔匯出／匯入／重置 ---------- */
+function encodeSave(){
+  const json = JSON.stringify(save);
+  return btoa(unescape(encodeURIComponent(json)));
+}
+function decodeSave(code){
+  const json = decodeURIComponent(escape(atob(code.trim())));
+  return validateSave(JSON.parse(json));
+}
+function refreshAll(){ renderCheckin(); renderOnigiri(); }
+$('exportBtn').addEventListener('click', () => {
+  $('exportText').value = encodeSave();
+  $('exportMsg').className = 'msg ok';
+  $('exportMsg').textContent = '鮭魚。存檔碼產生好了，複製起來存好。';
+});
+$('copyBtn').addEventListener('click', async () => {
+  if(!$('exportText').value) $('exportText').value = encodeSave();
+  try{
+    await navigator.clipboard.writeText($('exportText').value);
+    $('exportMsg').className = 'msg ok';
+    $('exportMsg').textContent = '鮭魚。複製好了。';
+  }catch(e){
+    $('exportText').select();
+    $('exportMsg').className = 'msg err';
+    $('exportMsg').textContent = '明太子。自動複製失敗，存檔碼已選取，請手動複製。';
+  }
+});
+$('downloadBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(save, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'goujuan-save-' + todayKey() + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  $('exportMsg').className = 'msg ok';
+  $('exportMsg').textContent = '鮭魚。存檔檔下載好了。';
+});
+function applyImport(data, sourceLabel){
+  const valid = validateSave(data);
+  if(!valid) throw new Error('invalid');
+  save = valid;
+  persist();
+  refreshAll();
+  $('importMsg').className = 'msg ok';
+  $('importMsg').textContent = '鮭魚。' + sourceLabel + '匯入成功，好感度 ' + save.affinity + ' 點回來了。';
+}
+$('importBtn').addEventListener('click', () => {
+  const code = $('importText').value.trim();
+  if(!code){
+    $('importMsg').className = 'msg err';
+    $('importMsg').textContent = '明太子。先把存檔碼貼進來。';
+    return;
+  }
+  try{
+    const data = decodeSave(code);
+    if(!data) throw new Error('invalid');
+    applyImport(data, '存檔碼');
+  }catch(e){
+    $('importMsg').className = 'msg err';
+    $('importMsg').textContent = '木魚花。這個存檔碼讀不懂，檢查有沒有複製完整。';
+  }
+});
+$('importFile').addEventListener('change', (event) => {
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = String(reader.result || '').trim();
+    try{
+      let data;
+      try{ data = JSON.parse(text); }
+      catch(e){ data = decodeSave(text); }
+      if(!data) throw new Error('invalid');
+      applyImport(data, '存檔檔');
+    }catch(e){
+      $('importMsg').className = 'msg err';
+      $('importMsg').textContent = '木魚花。這個檔案讀不懂，確認是狗卷的存檔檔。';
+    }
+  };
+  reader.onerror = () => {
+    $('importMsg').className = 'msg err';
+    $('importMsg').textContent = '明太子。檔案讀取失敗，再試一次。';
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+});
+$('resetBtn').addEventListener('click', () => {
+  if(!confirm('真的要重置全部資料嗎？打卡和好感度都會消失。')) return;
+  save = defaultSave();
+  persist();
+  refreshAll();
+  $('exportText').value = '';
+  $('resetMsg').className = 'msg ok';
+  $('resetMsg').textContent = '昆布。重新開始，我還在。';
+});
+
+/* ---------- 分頁切換 ---------- */
+document.querySelectorAll('nav.tabbar button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabbar button').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('section.page').forEach(p =>
+      p.classList.toggle('active', p.id === 'page-' + btn.dataset.page));
+    window.scrollTo({ top:0 });
+  });
+});
+
+
+/* ---------- 場景與走動 ---------- */
+const SCENES = {
+  dorm:{ bg:'scene-dorm.webp', spots:[
+    {label:'床',x:2,y:38,w:22,h:34,act:{x:13,pose:'lie',line:'鮭魚。躺一下，枕頭分你一半。'}},
+    {label:'書桌',x:70,y:30,w:28,h:42,act:{x:76,pose:'sit',line:'昆布。坐書桌寫一點東西。'}},
+    {label:'窗邊',x:38,y:4,w:24,h:44,act:{x:50,pose:'side',line:'高菜。窗外看起來很平靜。'}},
+    {label:'書架',x:24,y:8,w:12,h:44,line:'鮭魚。最近在看咒術的書。'},
+    {label:'桌上飯糰',x:78,y:44,w:12,h:12,line:'昆布。那是我的午餐，不要偷吃。'}
+  ]},
+  ground:{ bg:'scene-ground.webp', spots:[
+    {label:'跑道',x:2,y:66,w:44,h:30,act:{x:24,pose:'stand',line:'鮭魚。跑一圈，熱身。'}},
+    {label:'草地',x:40,y:56,w:36,h:30,act:{x:58,pose:'eat',line:'昆布。草地上吃飯糰，最好吃。'}},
+    {label:'校舍',x:66,y:26,w:30,h:34,line:'高菜。高專的校舍，很大吧。'},
+    {label:'櫻花樹',x:0,y:8,w:22,h:44,line:'鮭魚。櫻花開了，漂亮。'}
+  ]},
+  store:{ bg:'scene-store.webp', spots:[
+    {label:'飯糰架',x:0,y:44,w:24,h:48,act:{x:20,pose:'eat',line:'鮭魚。鮭魚飯糰，買兩個。'}},
+    {label:'飲料冰箱',x:70,y:30,w:22,h:44,line:'昆布。喉糖和飲料，補貨。'},
+    {label:'櫃台',x:90,y:52,w:10,h:36,act:{x:86,pose:'stand',line:'明太子。結帳，謝謝。'}},
+    {label:'零食架',x:28,y:34,w:26,h:50,line:'高菜。新口味，要試試嗎？'}
+  ]}
+};
+let sceneId = localStorage.getItem('goujuan-scene') || 'dorm';
+if(!SCENES[sceneId]) sceneId='dorm';
+let charX = 50, charPose = 'stand', walkTimer=null, wanderTimer=null;
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function poseSrc(pose){
+  if(isNight() && (pose==='stand'||pose==='side')) return 'char-pajama.webp';
+  return 'char-' + pose + '.webp';
+}
+function setPose(pose){
+  charPose = pose;
+  const c=$('char');
+  c.className='char' + (['lie','sit','eat'].includes(pose)?' pose-'+pose:'') + (!['sit'].includes(pose) && c.classList.contains('flip')?' flip':'');
+  $('charImg').src = poseSrc(pose);
+}
+function walkTo(x, pose, line){
+  x=Math.max(13,Math.min(87,x));
+  const c=$('char'), dist=Math.abs(x-charX);
+  c.classList.toggle('flip', x<charX);
+  clearTimeout(walkTimer);
+  if(dist<2 || reduced()){
+    charX=x; c.style.left=x+'%'; setPose(pose||'stand');
+    if(line) say(line);
+    scheduleWander(); return;
+  }
+  const dur=Math.max(700, dist*55);
+  c.style.transitionDuration=dur+'ms';
+  c.classList.add('walking');
+  c.className='char walking'+(x<charX?' flip':'');
+  let frame=0;
+  const flipWalk=()=>{ $('charImg').src = isNight() ? 'char-pajama.webp' : ('char-walk'+(frame%2+1)+'.webp'); frame++; };
+  flipWalk();
+  const iv=setInterval(flipWalk,300);
+  charX=x; c.style.left=x+'%';
+  // 跟隨捲動讓他保持在畫面內
+  const wrap=$('stageWrap'), stage=$('stage');
+  wrap.scrollTo({left: x/100*stage.clientWidth - wrap.clientWidth/2, behavior: reduced()?'auto':'smooth'});
+  walkTimer=setTimeout(()=>{ clearInterval(iv); c.classList.remove('walking'); setPose(pose||'stand'); if(line) say(line); scheduleWander(); },dur+60);
+}
+function scheduleWander(){
+  clearTimeout(wanderTimer);
+  if(reduced()) return;
+  wanderTimer=setTimeout(()=>{
+    if(document.querySelector('#page-home').classList.contains('active'))
+      walkTo(15+Math.random()*70,'stand');
+    else scheduleWander();
+  }, 9000+Math.random()*9000);
+}
+function setScene(id){
+  sceneId=id; localStorage.setItem('goujuan-scene',id);
+  $('sceneBg').src=SCENES[id].bg;
+  $('stage').dataset.scene=id;
+  document.querySelectorAll('#sceneTabs button').forEach(b=>b.classList.toggle('active',b.dataset.scene===id));
+  renderHotspots(); renderDecors();
+  document.querySelector('.stage-hint').textContent = '左右滑看房間，點地板他會走過去';
+  $('stageWrap').scrollTo({left:0});
+  walkTo(50,'stand');
+}
+document.querySelectorAll('#sceneTabs button').forEach(b=>b.addEventListener('click',()=>{
+  setScene(b.dataset.scene);
+  say({dorm:'昆布。回宿舍了。',ground:'高菜。操場，空氣很好。',store:'昆布。便利商店，買飯糰。'}[b.dataset.scene]);
+}));
+function renderHotspots(){
+  const layer=$('hotspotLayer'); layer.innerHTML='';
+  SCENES[sceneId].spots.forEach(sp=>{
+    const btn=document.createElement('button');
+    btn.className='hotspot'; btn.setAttribute('aria-label',sp.label);
+    btn.style.left=sp.x+'%'; btn.style.top=sp.y+'%'; btn.style.width=sp.w+'%'; btn.style.height=sp.h+'%';
+    btn.addEventListener('click',ev=>{
+      ev.stopPropagation();
+      btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+      if(sp.act) walkTo(sp.act.x, sp.act.pose, sp.act.line);
+      else say(sp.line);
+    });
+    layer.appendChild(btn);
+  });
+}
+$('stage').addEventListener('click',ev=>{
+  const r=$('stage').getBoundingClientRect();
+  const x=(ev.clientX-r.left)/r.width*100;
+  const y=(ev.clientY-r.top)/r.height*100;
+  if(y>52) walkTo(x,'stand');
+  else say(pickLine());
+});
+$('char').addEventListener('click',ev=>{ ev.stopPropagation(); say(pickLine()); });
+
+/* ---------- 天氣特效 ---------- */
+function renderFx(){
+  const fx = $('fxLayer');
+  fx.className = 'fx'; fx.innerHTML = '';
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    if(!isNight() && weatherState && weatherState.code <= 1) fx.classList.add('sun');
+    return;
+  }
+  const code = weatherState ? weatherState.code : null;
+  const raining = code !== null && [51,53,55,61,63,65,80,81,82,95,96,99].includes(code);
+  if(raining){
+    const heavy = [65,82,95,96,99].includes(code);
+    const n = heavy ? 46 : 28;
+    for(let i=0;i<n;i++){
+      const d = document.createElement('span');
+      d.className = 'drop';
+      d.style.left = Math.random()*100 + '%';
+      d.style.animationDuration = (0.55 + Math.random()*0.5) + 's';
+      d.style.animationDelay = (-Math.random()*1.2) + 's';
+      d.style.opacity = 0.35 + Math.random()*0.5;
+      fx.appendChild(d);
+    }
+  }else if(isNight() && (code === null || code <= 2)){
+    for(let i=0;i<36;i++){
+      const st = document.createElement('span');
+      st.className = 'star';
+      st.style.left = (42 + Math.random()*57) + '%';
+      st.style.top = (Math.random()*38) + '%';
+      st.style.animationDuration = (1.6 + Math.random()*2.6) + 's';
+      st.style.animationDelay = (-Math.random()*3) + 's';
+      fx.appendChild(st);
+    }
+  }else if(!isNight() && code !== null && code <= 1){
+    fx.classList.add('sun');
+  }else if(code === 3 || code === 45 || code === 48){
+    fx.classList.add('fog');
+  }
+}
+
+/* ---------- 收集裝飾 ---------- */
+const DECORS = [
+  { lv:2, name:'桌上小盆栽', cls:'', style:'left:3%;bottom:19%;width:13%',
+    svg:'<svg viewBox="0 0 60 70"><path d="M30 38 C30 24 24 16 14 12 C16 24 22 32 30 34 C30 22 36 14 46 10 C45 22 39 31 30 34" fill="#5da873"/><path d="M18 40 h24 l-3 24 a4 4 0 0 1-4 3 H25 a4 4 0 0 1-4-3 Z" fill="#b9704f"/><rect x="15" y="36" width="30" height="7" rx="2" fill="#9c5a3d"/></svg>' },
+  { lv:3, name:'牆上咒符', cls:'', style:'left:20%;top:3%;width:9%',
+    svg:'<svg viewBox="0 0 40 110"><rect x="4" y="2" width="32" height="106" rx="3" fill="#e8dcc0" stroke="#b09a6a"/><path d="M20 14 v22 M12 24 h16 M14 48 c4 6 8 6 12 0 M20 58 v20 M13 68 h14 M15 92 c3 4 7 4 10 0" stroke="#8a3b2e" stroke-width="3" fill="none" stroke-linecap="round"/></svg>' },
+  { lv:4, name:'飯糰抱枕', cls:'', style:'right:3%;bottom:21%;width:17%',
+    svg:'<svg viewBox="0 0 80 72"><path d="M40 6 C46 6 50 10 53 15 L70 46 C75 55 69 64 59 64 H21 C11 64 5 55 10 46 L27 15 C30 10 34 6 40 6Z" fill="#f4f1e8" stroke="#cbbfa4" stroke-width="2"/><rect x="31" y="42" width="18" height="20" rx="3" fill="#2e3a34"/><circle cx="31" cy="34" r="2.6" fill="#333"/><circle cx="49" cy="34" r="2.6" fill="#333"/><path d="M36 40 q4 3 8 0" stroke="#333" stroke-width="2" fill="none" stroke-linecap="round"/></svg>' },
+  { lv:5, name:'小檯燈暖光', cls:'decor-lamp', style:'', svg:'' },
+  { lv:6, name:'星星燈串', cls:'decor-stars', style:'',
+    svg:'<svg viewBox="0 0 400 46" preserveAspectRatio="none"><path d="M0 4 Q100 40 200 18 Q300 -2 400 22" stroke="rgba(255,230,170,.75)" stroke-width="1.6" fill="none"/>' +
+      [30,80,130,185,240,295,350].map((x,i)=>{
+        const y = 16 + Math.sin(i*1.4)*9;
+        return '<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#ffe6a3"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="rgba(255,220,140,.28)"/>';
+      }).join('') + '</svg>' }
+];
+function unlockedDecors(){ return DECORS.filter(d => levelOf(save.affinity).lv >= d.lv); }
+function renderDecors(){
+  const layer = $('decorLayer');
+  layer.innerHTML = '';
+  (sceneId==='dorm'?unlockedDecors():[]).forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'decor ' + d.cls;
+    if(d.style) el.setAttribute('style', d.style);
+    el.innerHTML = d.svg;
+    layer.appendChild(el);
+  });
+  const ul = $('decorList');
+  if(ul){
+    ul.innerHTML = '';
+    DECORS.forEach(d => {
+      const got = levelOf(save.affinity).lv >= d.lv;
+      const li = document.createElement('li');
+      li.className = got ? '' : 'locked';
+      li.textContent = (got ? '✓ ' : '？ ') + d.name + '（好感度 Lv.' + d.lv + (got ? '，已放進房間' : ' 解鎖') + '）';
+      ul.appendChild(li);
+    });
+  }
+}
+
+/* ---------- 首頁今日小卡 ---------- */
+function renderTodayCards(){
+  const items = todayItems(); const checks = todayChecks();
+  const done = items.filter(it => checks[it.id]).length;
+  $('tcCheckinMain').textContent = done + ' / ' + items.length + (done === items.length ? ' 完成' : '');
+  $('tcCheckinBar').style.width = (items.length ? done/items.length*100 : 0) + '%';
+  const lv = levelOf(save.affinity).lv;
+  $('tcAffMain').textContent = 'Lv.' + lv;
+  $('tcHearts').textContent = '♥'.repeat(lv) + '♡'.repeat(Math.max(0, 6 - lv));
+  $('tcAffPts').textContent = save.affinity + ' 點';
+}
+function goPage(name){
+  document.querySelectorAll('nav.tabbar button').forEach(b =>
+    b.classList.toggle('active', b.dataset.page === name));
+  document.querySelectorAll('section.page').forEach(p =>
+    p.classList.toggle('active', p.id === 'page-' + name));
+  window.scrollTo({ top:0 });
+}
+$('cardCheckin').addEventListener('click', () => goPage('checkin'));
+$('cardAffinity').addEventListener('click', () => goPage('onigiri'));
+
+/* ---------- 隨機小動作 ---------- */
+let actTimer=null;
+function scheduleAction(){
+  clearTimeout(actTimer);
+  if(reduced()) return;
+  actTimer=setTimeout(()=>{
+    if(charPose==='stand' && !$('char').classList.contains('walking') && Math.random()<0.5)
+      walkTo(15+Math.random()*70,'stand');
+    scheduleAction();
+  }, 14000+Math.random()*14000);
+}
+
+/* ---------- 啟動 ---------- */
+$('char').style.left='50%';
+setScene(sceneId);
+applyMode();
+tickClock();
+refreshAll();
+say(pickLine());
+loadWeather();
+scheduleAction();
+setInterval(() => { tickClock(); applyMode(); }, 30000);
+setInterval(loadWeather, 30 * 60 * 1000);
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden){ tickClock(); applyMode(); refreshAll(); }
+});
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
