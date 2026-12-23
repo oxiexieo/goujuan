@@ -1,4 +1,4 @@
-const CACHE = 'goujuan-v10';
+const CACHE = 'goujuan-v11';
 const SHELL = [
   './',
   './index.html',

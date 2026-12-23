@@ -170,7 +170,7 @@
   @keyframes twinkle{0%,100%{opacity:.15}50%{opacity:1}}
   .fx.sun{background:radial-gradient(circle at 88% 6%, rgba(255,226,150,.55), rgba(255,226,150,.12) 34%, transparent 55%)}
   .fx.fog{background:linear-gradient(180deg, rgba(200,212,232,.34), rgba(200,212,232,.10) 45%, transparent 75%)}
-  /* 房間小物熱區 */
+  /* 場景小物熱區 */
   .hotspot{position:absolute;z-index:4;background:transparent;border:none;padding:0;cursor:pointer;border-radius:14px}
   .hotspot::after{content:"";position:absolute;inset:0;border-radius:14px;
     border:1.5px solid rgba(255,255,255,0);transition:border-color .2s, background .2s}
@@ -180,12 +180,6 @@
   .spark{position:absolute;z-index:5;width:8px;height:8px;border-radius:50%;pointer-events:none;
     background:radial-gradient(circle,#ffe9a8,transparent 70%);animation:sparkfly .7s ease-out forwards}
   @keyframes sparkfly{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
-  /* 收集裝飾 */
-  .decor{position:absolute;z-index:3;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
-  .decor svg{display:block;width:100%;height:auto}
-  .decor-lamp{width:46%;height:34%;right:-6%;top:16%;border-radius:50%;
-    background:radial-gradient(circle, rgba(255,205,120,.42), rgba(255,205,120,.10) 55%, transparent 72%)}
-  .decor-stars{left:2%;right:2%;top:1.5%}
   /* 隨機小動作 */
   .hero-anim.act-collar{animation:actCollar 1.6s ease-in-out}
   @keyframes actCollar{0%,100%{transform:scale(1.02) rotate(0)}35%{transform:scale(1.03) rotate(-.6deg)}65%{transform:scale(1.025) rotate(.4deg)}}
@@ -208,9 +202,8 @@
   .today-card .tc-sub{font-size:13px;color:var(--muted);flex:1 1 auto;text-align:right;white-space:nowrap}
   .today-card .progress{margin:0;flex:1 1 auto;height:6px}
   .hearts{color:#e88bb0;letter-spacing:1px;font-size:14px}
-  .decor-list li{line-height:1.9;font-size:15px}
-  .decor-list li.locked{color:var(--muted)}
-  .decor-list ul{margin:0;padding-left:20px}
+  .affinity .tickets{font-size:16px;font-weight:700;color:var(--accent);margin-top:8px}
+  .flavor.no-ticket{opacity:.45}
 
   @media (max-height:640px){
     #page-home.active{height:auto}
@@ -264,7 +257,6 @@
       <div class="stage" id="stage">
         <img class="stage-bg" id="sceneBg" src="scene-dorm.webp" alt="場景">
         <div class="fx" id="fxLayer"></div>
-        <div id="decorLayer"></div>
         <div id="hotspotLayer"></div>
         <div class="char" id="char"><img id="charImg" src="char-stand.webp" alt="狗卷"></div>
         <div class="hero-shade"></div>
@@ -319,20 +311,16 @@
 
   <section class="page" id="page-onigiri">
     <h2 class="page-title">餵飯糰</h2>
-    <p class="page-sub" id="feedLeftText">今天還可以餵 5 次</p>
+    <p class="page-sub" id="feedLeftText">完成打卡集點，換飯糰券餵他</p>
     <div class="card affinity">
       <div class="lv" id="affLv">好感度 Lv.1</div>
       <div class="pts"><span id="affPts">0</span> 點</div>
       <div class="next" id="affNext">再 20 點升 Lv.2</div>
       <div class="progress"><i id="affBar"></i></div>
+      <div class="tickets" id="ticketText">飯糰券 0 張</div>
     </div>
     <div class="flavors" id="flavorGrid"></div>
     <div class="feedback" id="feedFeedback" style="margin-top:14px">昆布。選一個口味餵我。</div>
-    <div class="card decor-list" style="margin-top:14px">
-      <h3>房間小物</h3>
-      <p>好感度升級會把小物放進房間，回到首頁看。</p>
-      <ul id="decorList"></ul>
-    </div>
     <div class="card unlocked" style="margin-top:14px">
       <h3>解鎖的台詞</h3>
       <ul id="unlockedList"></ul>
@@ -383,7 +371,7 @@
 
     <div class="card">
       <h3>重置資料</h3>
-      <p>清掉全部打卡和好感度，回到最初的狀態。先匯出存檔再重置比較保險。</p>
+      <p>清掉全部打卡、好感度和飯糰券，回到最初的狀態。先匯出存檔再重置比較保險。</p>
       <div class="btn-row"><button class="btn danger" id="resetBtn">重置全部資料</button></div>
       <div class="msg" id="resetMsg"></div>
     </div>
@@ -416,7 +404,7 @@ const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'goujuan-save-v1';
 
 /* ---------- 存檔 ---------- */
-function defaultSave(){ return { checkins:{}, affinity:0, feeds:{} }; }
+function defaultSave(){ return { checkins:{}, affinity:0, feeds:{}, tickets:0, ticketGrants:{} }; }
 function loadSave(){
   try{
     const raw = localStorage.getItem(SAVE_KEY);
@@ -429,8 +417,11 @@ function validateSave(data){
   if(!data || typeof data !== 'object') return null;
   if(typeof data.affinity !== 'number' || data.affinity < 0) return null;
   if(!data.checkins || typeof data.checkins !== 'object') return null;
-  if(!data.feeds || typeof data.feeds !== 'object') return null;
-  return { checkins:data.checkins, affinity:Math.floor(data.affinity), feeds:data.feeds };
+  if(data.feeds !== undefined && (!data.feeds || typeof data.feeds !== 'object')) return null;
+  if(data.tickets !== undefined && (typeof data.tickets !== 'number' || data.tickets < 0)) return null;
+  if(data.ticketGrants !== undefined && (!data.ticketGrants || typeof data.ticketGrants !== 'object')) return null;
+  return { checkins:data.checkins, affinity:Math.floor(data.affinity), feeds:data.feeds || {},
+    tickets:Math.floor(data.tickets || 0), ticketGrants:data.ticketGrants || {} };
 }
 let save = loadSave();
 function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
@@ -451,7 +442,7 @@ function applyMode(){
   document.body.classList.toggle('day', !night);
   document.querySelector('meta[name="theme-color"]').setAttribute('content', night ? '#101a33' : '#dfe9f7');
   if(charPose==='stand'||charPose==='side') setPose(night?'pajama':'stand');
-  renderTonight(); renderHotspots(); renderFx(); renderDecors();
+  renderTonight(); renderHotspots(); renderFx();
 }
 function tickClock(){
   const now = new Date();
@@ -574,15 +565,35 @@ function renderCheckin(){
 function toggleCheck(item){
   const key = todayKey();
   if(!save.checkins[key]) save.checkins[key] = {};
+  if(!save.ticketGrants[key]) save.ticketGrants[key] = {};
   const nowDone = !save.checkins[key][item.id];
   save.checkins[key][item.id] = nowDone;
+  let ticketMsg = '';
+  if(nowDone){
+    if(!save.ticketGrants[key][item.id]){
+      save.ticketGrants[key][item.id] = 'unused';
+      save.tickets += 1;
+      ticketMsg = '得到 1 張飯糰券，現在有 ' + save.tickets + ' 張。';
+    }else{
+      ticketMsg = '這項今天的飯糰券已經領過了。';
+    }
+  }else if(save.ticketGrants[key][item.id] === 'unused'){
+    save.ticketGrants[key][item.id] = 'returned';
+    save.tickets = Math.max(0, save.tickets - 1);
+    ticketMsg = '飯糰券收回了，現在有 ' + save.tickets + ' 張。';
+  }else if(save.ticketGrants[key][item.id] === 'spent'){
+    ticketMsg = '那張飯糰券已經用掉了，不扣回。';
+  }
   persist();
   renderCheckin();
+  renderOnigiri();
   const items = todayItems(); const checks = todayChecks();
   const allDone = items.every(it => checks[it.id]);
-  $('checkinFeedback').textContent = allDone && nowDone
+  const line = (allDone && nowDone
     ? '鮭魚。全部完成了，今天滿分。'
-    : (nowDone ? item.on : item.off);
+    : (nowDone ? item.on : item.off)) + (ticketMsg ? ' ' + ticketMsg : '');
+  $('checkinFeedback').textContent = line;
+  say(line);
 }
 function renderTonight(){
   const box = $('tonightBox');
@@ -626,7 +637,6 @@ const LEVELS = [
   { lv:5, need:180, line:'鮭魚。……最喜歡你了。' },
   { lv:6, need:300, line:'昆布。明天也一起吃飯糰，好嗎？' }
 ];
-const MAX_FEEDS = 5;
 function levelOf(pts){
   let cur = LEVELS[0];
   for(const l of LEVELS) if(pts >= l.need) cur = l;
@@ -635,7 +645,18 @@ function levelOf(pts){
 function unlockedLines(){
   return LEVELS.filter(l => l.line && save.affinity >= l.need).map(l => l.line);
 }
-function feedsToday(){ return save.feeds[todayKey()] || 0; }
+function spendTicket(){
+  if(save.tickets <= 0) return false;
+  save.tickets -= 1;
+  // 把最早一張未用掉的券標記為已用，取消打卡時才不會誤扣
+  const dates = Object.keys(save.ticketGrants).sort();
+  for(const date of dates){
+    const grants = save.ticketGrants[date];
+    const id = Object.keys(grants).find(k => grants[k] === 'unused');
+    if(id){ grants[id] = 'spent'; break; }
+  }
+  return true;
+}
 const ONIGIRI_SVG = '<svg viewBox="0 0 24 24"><path d="M12 4.5c1.2 0 2 .8 2.6 1.8l4 6.7c.9 1.6-.2 3.5-2 3.5H7.4c-1.8 0-2.9-1.9-2-3.5l4-6.7C10 5.3 10.8 4.5 12 4.5Z"/><rect x="9.8" y="13" width="4.4" height="3.5" rx="0.6"/></svg>';
 function renderOnigiri(){
   const pts = save.affinity;
@@ -650,16 +671,16 @@ function renderOnigiri(){
     $('affNext').textContent = '已經最高等級了。鮭魚。';
     $('affBar').style.width = '100%';
   }
-  const left = Math.max(0, MAX_FEEDS - feedsToday());
-  $('feedLeftText').textContent = left > 0
-    ? '今天還可以餵 ' + left + ' 次'
-    : '今天餵飽了，明天再來。木魚花。';
+  $('feedLeftText').textContent = save.tickets > 0
+    ? '完成打卡集點換飯糰，餵一次用 1 張券'
+    : '先去完成打卡集點，換飯糰券再來餵他';
+  $('ticketText').textContent = '飯糰券 ' + save.tickets + ' 張';
   const grid = $('flavorGrid');
   grid.innerHTML = '';
   FLAVORS.forEach(f => {
     const btn = document.createElement('button');
-    btn.className = 'flavor';
-    btn.disabled = left <= 0;
+    btn.className = 'flavor' + (save.tickets > 0 ? '' : ' no-ticket');
+    btn.setAttribute('aria-disabled', save.tickets > 0 ? 'false' : 'true');
     btn.innerHTML = '<div class="ring">' + ONIGIRI_SVG + '</div>'
       + '<div class="fname"></div><div class="fpts">+' + f.pts + ' 點</div>';
     btn.querySelector('.fname').textContent = f.name;
@@ -681,23 +702,27 @@ function renderOnigiri(){
     });
   }
   renderTodayCards();
-  renderDecors();
+ 
 }
 function feed(flavor){
-  if(feedsToday() >= MAX_FEEDS) return;
+  if(save.tickets <= 0){
+    const line = '明太子。先去完成打卡集點，換到飯糰券再餵我。';
+    $('feedFeedback').textContent = line;
+    say(line);
+    goPage('checkin');
+    return;
+  }
   const before = levelOf(save.affinity).lv;
+  spendTicket();
   save.affinity += flavor.pts;
-  save.feeds[todayKey()] = feedsToday() + 1;
   persist();
   renderOnigiri();
   const after = levelOf(save.affinity);
   if(after.lv > before){
-    const newDecor = DECORS.find(d => d.lv === after.lv);
-    $('feedFeedback').textContent = '高菜。好感度升到 Lv.' + after.lv + ' 了。'
-      + (newDecor ? '房間多了「' + newDecor.name + '」，回首頁看。' : '') + (after.line || '');
-    say(newDecor ? '高菜。房間多了' + newDecor.name + '，喜歡嗎？' : (after.line || flavor.line));
+    $('feedFeedback').textContent = '高菜。好感度升到 Lv.' + after.lv + ' 了。' + (after.line || '');
+    say(after.line || flavor.line);
   }else{
-    $('feedFeedback').textContent = flavor.line + '（+' + flavor.pts + ' 點）';
+    $('feedFeedback').textContent = flavor.line + '（+' + flavor.pts + ' 點，用掉 1 張券，剩 ' + save.tickets + ' 張）';
   }
 }
 
@@ -745,7 +770,7 @@ function applyImport(data, sourceLabel){
   persist();
   refreshAll();
   $('importMsg').className = 'msg ok';
-  $('importMsg').textContent = '鮭魚。' + sourceLabel + '匯入成功，好感度 ' + save.affinity + ' 點回來了。';
+  $('importMsg').textContent = '鮭魚。' + sourceLabel + '匯入成功，好感度 ' + save.affinity + ' 點、飯糰券 ' + save.tickets + ' 張回來了。';
 }
 $('importBtn').addEventListener('click', () => {
   const code = $('importText').value.trim();
@@ -788,7 +813,7 @@ $('importFile').addEventListener('change', (event) => {
   event.target.value = '';
 });
 $('resetBtn').addEventListener('click', () => {
-  if(!confirm('真的要重置全部資料嗎？打卡和好感度都會消失。')) return;
+  if(!confirm('真的要重置全部資料嗎？打卡、好感度和飯糰券都會消失。')) return;
   save = defaultSave();
   persist();
   refreshAll();
@@ -882,7 +907,7 @@ function setScene(id){
   $('sceneBg').src=SCENES[id].bg;
   $('stage').dataset.scene=id;
   document.querySelectorAll('#sceneTabs button').forEach(b=>b.classList.toggle('active',b.dataset.scene===id));
-  renderHotspots(); renderDecors();
+  renderHotspots();
   document.querySelector('.stage-hint').textContent = '左右滑看房間，點地板他會走過去';
   $('stageWrap').scrollTo({left:0});
   walkTo(50,'stand');
@@ -954,46 +979,6 @@ function renderFx(){
   }
 }
 
-/* ---------- 收集裝飾 ---------- */
-const DECORS = [
-  { lv:2, name:'桌上小盆栽', cls:'', style:'left:3%;bottom:19%;width:13%',
-    svg:'<svg viewBox="0 0 60 70"><path d="M30 38 C30 24 24 16 14 12 C16 24 22 32 30 34 C30 22 36 14 46 10 C45 22 39 31 30 34" fill="#5da873"/><path d="M18 40 h24 l-3 24 a4 4 0 0 1-4 3 H25 a4 4 0 0 1-4-3 Z" fill="#b9704f"/><rect x="15" y="36" width="30" height="7" rx="2" fill="#9c5a3d"/></svg>' },
-  { lv:3, name:'牆上咒符', cls:'', style:'left:20%;top:3%;width:9%',
-    svg:'<svg viewBox="0 0 40 110"><rect x="4" y="2" width="32" height="106" rx="3" fill="#e8dcc0" stroke="#b09a6a"/><path d="M20 14 v22 M12 24 h16 M14 48 c4 6 8 6 12 0 M20 58 v20 M13 68 h14 M15 92 c3 4 7 4 10 0" stroke="#8a3b2e" stroke-width="3" fill="none" stroke-linecap="round"/></svg>' },
-  { lv:4, name:'飯糰抱枕', cls:'', style:'right:3%;bottom:21%;width:17%',
-    svg:'<svg viewBox="0 0 80 72"><path d="M40 6 C46 6 50 10 53 15 L70 46 C75 55 69 64 59 64 H21 C11 64 5 55 10 46 L27 15 C30 10 34 6 40 6Z" fill="#f4f1e8" stroke="#cbbfa4" stroke-width="2"/><rect x="31" y="42" width="18" height="20" rx="3" fill="#2e3a34"/><circle cx="31" cy="34" r="2.6" fill="#333"/><circle cx="49" cy="34" r="2.6" fill="#333"/><path d="M36 40 q4 3 8 0" stroke="#333" stroke-width="2" fill="none" stroke-linecap="round"/></svg>' },
-  { lv:5, name:'小檯燈暖光', cls:'decor-lamp', style:'', svg:'' },
-  { lv:6, name:'星星燈串', cls:'decor-stars', style:'',
-    svg:'<svg viewBox="0 0 400 46" preserveAspectRatio="none"><path d="M0 4 Q100 40 200 18 Q300 -2 400 22" stroke="rgba(255,230,170,.75)" stroke-width="1.6" fill="none"/>' +
-      [30,80,130,185,240,295,350].map((x,i)=>{
-        const y = 16 + Math.sin(i*1.4)*9;
-        return '<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#ffe6a3"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="rgba(255,220,140,.28)"/>';
-      }).join('') + '</svg>' }
-];
-function unlockedDecors(){ return DECORS.filter(d => levelOf(save.affinity).lv >= d.lv); }
-function renderDecors(){
-  const layer = $('decorLayer');
-  layer.innerHTML = '';
-  (sceneId==='dorm'?unlockedDecors():[]).forEach(d => {
-    const el = document.createElement('div');
-    el.className = 'decor ' + d.cls;
-    if(d.style) el.setAttribute('style', d.style);
-    el.innerHTML = d.svg;
-    layer.appendChild(el);
-  });
-  const ul = $('decorList');
-  if(ul){
-    ul.innerHTML = '';
-    DECORS.forEach(d => {
-      const got = levelOf(save.affinity).lv >= d.lv;
-      const li = document.createElement('li');
-      li.className = got ? '' : 'locked';
-      li.textContent = (got ? '✓ ' : '？ ') + d.name + '（好感度 Lv.' + d.lv + (got ? '，已放進房間' : ' 解鎖') + '）';
-      ul.appendChild(li);
-    });
-  }
-}
-
 /* ---------- 首頁今日小卡 ---------- */
 function renderTodayCards(){
   const items = todayItems(); const checks = todayChecks();
@@ -1003,7 +988,7 @@ function renderTodayCards(){
   const lv = levelOf(save.affinity).lv;
   $('tcAffMain').textContent = 'Lv.' + lv;
   $('tcHearts').textContent = '♥'.repeat(lv) + '♡'.repeat(Math.max(0, 6 - lv));
-  $('tcAffPts').textContent = save.affinity + ' 點';
+  $('tcAffPts').textContent = save.affinity + ' 點・券 ' + save.tickets;
 }
 function goPage(name){
   document.querySelectorAll('nav.tabbar button').forEach(b =>
